@@ -67,3 +67,26 @@ class UserUpdate(BaseModel):
 
 class MessageOut(BaseModel):
     detail: str
+
+
+class AssistantOut(BaseModel):
+    slug: str
+    name: str
+    description: str
+    category: str
+    icon: str
+    accent: str
+    status: str  # available | soon
+    capabilities: list[str]
+    examples: list[str]
+
+
+class AssistantOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    slug: str
+    name: str
+    description: str
+    category: str
+    accent: str
+    status: str
+    prompt_version: str

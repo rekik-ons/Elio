@@ -7,6 +7,8 @@ import { Login } from './pages/auth/login';
 import { Register } from './pages/auth/register';
 import { ResetPassword } from './pages/auth/reset-password';
 import { VerifyEmail } from './pages/auth/verify-email';
+import { AssistantDetail } from './pages/app/assistant-detail';
+import { Assistants } from './pages/app/assistants';
 import { Home } from './pages/app/home';
 import { NotFound } from './pages/app/not-found';
 import { Soon } from './pages/app/soon';
@@ -18,7 +20,8 @@ export const routes: Routes = [
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', component: Home },
-      { path: 'assistants', component: Soon, data: { titleKey: 'nav.assistants' } },
+      { path: 'assistants', component: Assistants },
+      { path: 'assistants/:slug', component: AssistantDetail },
       { path: 'library', component: Soon, data: { titleKey: 'nav.library' } },
       { path: 'memory', component: Soon, data: { titleKey: 'nav.memory' } },
       { path: 'history', component: Soon, data: { titleKey: 'nav.history' } },

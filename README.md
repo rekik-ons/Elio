@@ -59,3 +59,11 @@ Important : définir un `SECRET_KEY` long et aléatoire en production.
 - Interface FR/EN (textes dans `src/app/core/i18n.ts`), jeton JWT ajouté par un intercepteur, routes protégées par guards.
 - Le jeton est conservé dans `localStorage` pour l'instant ; un passage en cookie HttpOnly est à prévoir avant la production.
 - Nouvelle route backend : `POST /api/v1/auth/resend-verification`.
+
+## Catalogue des assistants (étape 5)
+- Table `assistants` (migration `0002`), remplie automatiquement au démarrage de l'API (`app/seed.py`, idempotent, ne touche pas à l'interrupteur `enabled`).
+- API (authentification requise) : `GET /api/v1/assistants?category=&q=` et `GET /api/v1/assistants/{slug}`.
+- Catégories : `general`, `create`, `knowledge`, `life`. Statut : `available` ou `soon`.
+- Frontend : page catalogue (recherche, filtres), page de détail, tableau de bord avec assistants épinglés.
+- Textes FR/EN des assistants : `frontend/src/app/core/assistant-copy.ts`.
+- **Après une mise à jour, relancez `alembic upgrade head`** pour créer la nouvelle table.

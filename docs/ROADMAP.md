@@ -6,7 +6,7 @@
 | 2 | Lot 1 | Base de données, migrations (Alembic), modèles User/Preference | ✅ |
 | 3 | Lot 1 | Auth : inscription, connexion JWT, Argon2, vérification email | ✅ |
 | 4 | Lot 1 | Frontend Angular : design system, layout, navigation, login | ✅ |
-| 5 | Lot 1 | Dashboard + catalogue des assistants | ⬜ |
+| 5 | Lot 1 | Dashboard + catalogue des assistants | ✅ |
 | 6 | Lot 2 | Conversations/messages + Model Gateway + streaming SSE | ⬜ |
 | 7 | Lot 2 | Assistant général (routeur d'intention), quotas, historique | ⬜ |
 | 8 | Lot 3 | Bibliothèque : upload, notes, tags, collections | ⬜ |
