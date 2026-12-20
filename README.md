@@ -20,7 +20,9 @@ docker compose up --build
 
 Sans Docker :
 ```bash
-cd backend && pip install -r requirements.txt && uvicorn app.main:app --reload
+cd backend && pip install -r requirements.txt
+alembic upgrade head   # applique les migrations
+uvicorn app.main:app --reload
 pytest
 ```
 
