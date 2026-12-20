@@ -4,7 +4,7 @@
 |---|---|---|---|
 | 1 | Lot 0 | Dépôt, docs, backend FastAPI minimal, Docker, CI | ✅ |
 | 2 | Lot 1 | Base de données, migrations (Alembic), modèles User/Preference | ✅ |
-| 3 | Lot 1 | Auth : inscription, connexion JWT, Argon2, vérification email | ⬜ |
+| 3 | Lot 1 | Auth : inscription, connexion JWT, Argon2, vérification email | ✅ |
 | 4 | Lot 1 | Frontend Angular : design system, layout, navigation, login | ⬜ |
 | 5 | Lot 1 | Dashboard + catalogue des assistants | ⬜ |
 | 6 | Lot 2 | Conversations/messages + Model Gateway + streaming SSE | ⬜ |

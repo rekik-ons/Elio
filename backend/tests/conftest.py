@@ -21,3 +21,17 @@ def db():
     session = sessionmaker(bind=engine, expire_on_commit=False)()
     yield session
     session.close()
+
+
+@pytest.fixture()
+def client(db):
+    from fastapi.testclient import TestClient
+
+    from app import emailer
+    from app.db import get_db
+    from app.main import app
+
+    app.dependency_overrides[get_db] = lambda: db
+    emailer.outbox.clear()
+    yield TestClient(app)
+    app.dependency_overrides.clear()
