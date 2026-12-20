@@ -9,6 +9,7 @@ import { ResetPassword } from './pages/auth/reset-password';
 import { VerifyEmail } from './pages/auth/verify-email';
 import { AssistantDetail } from './pages/app/assistant-detail';
 import { Assistants } from './pages/app/assistants';
+import { Chat } from './pages/app/chat';
 import { Home } from './pages/app/home';
 import { NotFound } from './pages/app/not-found';
 import { Soon } from './pages/app/soon';
@@ -22,6 +23,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', component: Home },
       { path: 'assistants', component: Assistants },
       { path: 'assistants/:slug', component: AssistantDetail },
+      { path: 'chat/:id', component: Chat },
       { path: 'library', component: Soon, data: { titleKey: 'nav.library' } },
       { path: 'memory', component: Soon, data: { titleKey: 'nav.memory' } },
       { path: 'history', component: Soon, data: { titleKey: 'nav.history' } },

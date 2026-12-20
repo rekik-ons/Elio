@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from .models import Assistant
 
 ASSISTANTS = [
-    dict(slug="general", name="Assistant général", category="general", accent="#6C5CE7",
+    dict(slug="general", name="Assistant général", category="general", accent="#6C5CE7", status="available",
          description="Posez votre question : Elio comprend votre demande et vous oriente vers le bon assistant."),
     dict(slug="writing", name="Écriture & Création", category="create", accent="#E8A33D",
          description="Rédigez, réécrivez et corrigez emails, lettres, rapports et publications."),

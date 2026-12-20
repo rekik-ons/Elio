@@ -13,6 +13,13 @@ class Settings(BaseSettings):
     reset_token_minutes: int = 30
     frontend_url: str = "http://localhost:4200"
     cors_origins: list[str] = ["http://localhost:4200"]
+    # Fournisseur IA : "mock" (démo, sans clé) ou "openai_compat" (OpenAI, Gemini, OpenRouter, Ollama…)
+    ai_provider: str = "mock"
+    ai_base_url: str = "https://api.openai.com/v1"
+    ai_api_key: str = ""
+    ai_model: str = ""
+    ai_timeout_seconds: float = 60.0
+    mock_delay_seconds: float = 0.03
 
 
 settings = Settings()

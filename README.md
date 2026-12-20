@@ -67,3 +67,15 @@ Important : définir un `SECRET_KEY` long et aléatoire en production.
 - Frontend : page catalogue (recherche, filtres), page de détail, tableau de bord avec assistants épinglés.
 - Textes FR/EN des assistants : `frontend/src/app/core/assistant-copy.ts`.
 - **Après une mise à jour, relancez `alembic upgrade head`** pour créer la nouvelle table.
+
+## Conversations et IA (étape 6)
+- Tables `conversations` et `messages` (migration `0003`). Une conversation n'est visible que par son propriétaire (404 sinon).
+- API : `GET/POST /api/v1/conversations`, `GET/PATCH/DELETE /api/v1/conversations/{id}`, `POST /api/v1/conversations/{id}/messages` (réponse en streaming SSE : évènements `start`, `delta`, `done`, `error`).
+- Annulation : si le client coupe la connexion, le texte déjà reçu est conservé (statut `cancelled`).
+- **Model Gateway** (`backend/app/ai/gateway.py`) : interface unique vers les fournisseurs.
+  - `mock` (défaut) : réponses de démonstration, aucune clé requise, rien n'est envoyé à l'extérieur.
+  - `openai_compat` : OpenAI, Gemini (endpoint compatible), OpenRouter, Ollama… Voir `.env.example`.
+- Seul l'assistant général est disponible ; les autres répondent 409 tant qu'ils ne sont pas activés.
+- Prompts versionnés dans `backend/app/ai/prompts.py`.
+- Limites connues : pas encore de quotas, de routage d'intention, de rendu Markdown ni de bouton « régénérer » (étape 7).
+- **Après mise à jour : `alembic upgrade head`**, puis redémarrer l'API (l'assistant général passe en « disponible » au démarrage).

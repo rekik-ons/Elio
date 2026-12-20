@@ -1,7 +1,9 @@
-import { Component, computed, inject } from '@angular/core';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { Component, computed, inject, signal } from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { AssistantsService } from '../../core/assistants';
+import { ChatService } from '../../core/chat';
+import { errorKey } from '../../core/errors';
 import { copyFor } from '../../core/assistant-copy';
 import { I18n } from '../../core/i18n';
 import { AssistantIcon } from '../../ui/assistant-icon';
@@ -21,9 +23,10 @@ import { AssistantIcon } from '../../ui/assistant-icon';
         </div>
       </header>
 
-      <button type="button" class="btn btn-primary" disabled>
+      <button type="button" class="btn btn-primary" [disabled]="a.status !== 'available' || launching()" (click)="launch(a.slug)">
         {{ a.status === 'available' ? i18n.t('detail.launch') : i18n.t('detail.launchSoon') }}
       </button>
+      @if (error()) { <p class="field-error" role="alert">{{ i18n.t(error()!) }}</p> }
 
       @if (copy(); as c) {
         <section>
@@ -62,12 +65,29 @@ import { AssistantIcon } from '../../ui/assistant-icon';
 export class AssistantDetail {
   protected readonly i18n = inject(I18n);
   protected readonly service = inject(AssistantsService);
+  private readonly chat = inject(ChatService);
+  private readonly router = inject(Router);
   private readonly slug = inject(ActivatedRoute).snapshot.paramMap.get('slug') ?? '';
+  protected readonly launching = signal(false);
+  protected readonly error = signal<string | null>(null);
 
   protected readonly assistant = computed(() => this.service.items().find((a) => a.slug === this.slug));
   protected readonly copy = computed(() => copyFor(this.i18n.locale(), this.slug));
 
   constructor() {
     void this.service.load();
+  }
+
+  protected async launch(slug: string): Promise<void> {
+    this.launching.set(true);
+    this.error.set(null);
+    try {
+      const conv = await this.chat.create(slug);
+      await this.router.navigate(['/chat', conv.id]);
+    } catch (e) {
+      this.error.set(errorKey(e));
+    } finally {
+      this.launching.set(false);
+    }
   }
 }
