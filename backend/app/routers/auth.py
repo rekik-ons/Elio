@@ -14,6 +14,7 @@ from ..schemas import (
     LoginIn,
     MessageOut,
     RegisterIn,
+    ResendVerificationIn,
     ResetPasswordIn,
     TokenOut,
     UserOut,
@@ -67,6 +68,15 @@ def verify_email(data: VerifyEmailIn, db: Session = Depends(get_db)):
         user.status = "active"
         db.commit()
     return MessageOut(detail="Email verified")
+
+
+@router.post("/resend-verification", response_model=MessageOut, status_code=status.HTTP_202_ACCEPTED)
+def resend_verification(data: ResendVerificationIn, db: Session = Depends(get_db)):
+    user = db.scalar(select(User).where(User.email == data.email.lower()))
+    if user and user.status == "pending":
+        _send_verification(user)
+    # Réponse identique dans tous les cas : ne révèle pas si l'email existe
+    return MessageOut(detail="If the account is awaiting verification, an email has been sent")
 
 
 @router.post("/login", response_model=TokenOut)

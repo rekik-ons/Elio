@@ -113,3 +113,25 @@ def test_reset_password_flow_and_single_use(client):
     # le même lien ne marche qu'une fois
     again = client.post(f"{BASE}/auth/reset-password", json={"token": token, "new_password": "autre-mdp-12345"})
     assert again.status_code == 400
+
+
+def test_resend_verification(client):
+    client.post(f"{BASE}/auth/register", json=CREDS)
+    emailer.outbox.clear()
+    a = client.post(f"{BASE}/auth/resend-verification", json={"email": "ons@example.com"})
+    b = client.post(f"{BASE}/auth/resend-verification", json={"email": "ghost@example.com"})
+    assert a.status_code == b.status_code == 202 and a.json() == b.json()
+    assert len(emailer.outbox) == 1
+    # le nouveau lien active bien le compte
+    assert client.post(f"{BASE}/auth/verify-email", json={"token": token_from_outbox()}).status_code == 200
+    emailer.outbox.clear()
+    client.post(f"{BASE}/auth/resend-verification", json={"email": "ons@example.com"})
+    assert emailer.outbox == []  # compte déjà actif : rien n'est envoyé
+
+
+def test_cors_allows_frontend_origin(client):
+    r = client.options(
+        f"{BASE}/auth/login",
+        headers={"Origin": "http://localhost:4200", "Access-Control-Request-Method": "POST"},
+    )
+    assert r.headers.get("access-control-allow-origin") == "http://localhost:4200"

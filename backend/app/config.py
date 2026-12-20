@@ -12,6 +12,7 @@ class Settings(BaseSettings):
     verify_token_hours: int = 24
     reset_token_minutes: int = 30
     frontend_url: str = "http://localhost:4200"
+    cors_origins: list[str] = ["http://localhost:4200"]
 
 
 settings = Settings()

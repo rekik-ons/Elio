@@ -18,6 +18,13 @@ docker compose up --build
 # API : http://localhost:8000/api/v1/health
 ```
 
+Frontend (Angular 22, Node 22+) :
+```bash
+cd frontend && npm install
+npm start          # http://localhost:4200 (les appels /api sont redirigés vers le backend :8000)
+npm test -- --watch=false
+```
+
 Sans Docker :
 ```bash
 cd backend && pip install -r requirements.txt
@@ -44,3 +51,11 @@ Cahier des charges : [docs/CAHIER_DES_CHARGES.md](docs/CAHIER_DES_CHARGES.md).
 Documentation interactive : http://localhost:8000/docs.
 En développement, les emails sont affichés dans les logs du backend (aucun SMTP configuré).
 Important : définir un `SECRET_KEY` long et aléatoire en production.
+
+## Frontend (étape 4)
+- Design system : tokens dans `frontend/src/styles.scss` (graphite, ivoire, violet discret, accent turquoise), thème clair/sombre mémorisé.
+- Pages : connexion, inscription, vérification d'email, mot de passe oublié, réinitialisation.
+- Application : layout avec navigation latérale (responsive), accueil, pages « bientôt disponible », 404.
+- Interface FR/EN (textes dans `src/app/core/i18n.ts`), jeton JWT ajouté par un intercepteur, routes protégées par guards.
+- Le jeton est conservé dans `localStorage` pour l'instant ; un passage en cookie HttpOnly est à prévoir avant la production.
+- Nouvelle route backend : `POST /api/v1/auth/resend-verification`.

@@ -1,0 +1,126 @@
+/* Elio — design system : graphite, ivoire, violet discret, accent turquoise */
+:root {
+  --graphite-950: #121317;
+  --graphite-900: #1a1b20;
+  --graphite-800: #23252c;
+  --graphite-700: #33363f;
+  --ivory-50: #faf9f5;
+  --ivory-100: #f3f2ec;
+  --ivory-200: #e4e2d8;
+  --violet: #6c5ce7;
+  --violet-soft: #a79dff;
+  --turquoise: #1fc8b4;
+
+  --font-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
+  --font-body: 'Figtree', 'Segoe UI', system-ui, sans-serif;
+  --radius-s: 6px;
+  --radius-m: 10px;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  color-scheme: light;
+  --bg: var(--ivory-100);
+  --surface: var(--ivory-50);
+  --text: var(--graphite-900);
+  --muted: #5a5d68;
+  --border: var(--ivory-200);
+  --link: #4f3fd0;
+  --signal: #0b8a7b;
+  --danger: #b3261e;
+  --sidebar-bg: var(--graphite-900);
+  --sidebar-text: #d9dae0;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: var(--graphite-950);
+  --surface: var(--graphite-900);
+  --text: var(--ivory-100);
+  --muted: #a3a6b1;
+  --border: var(--graphite-700);
+  --link: var(--violet-soft);
+  --signal: var(--turquoise);
+  --danger: #ff8a80;
+  --sidebar-bg: #0c0d10;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: 1rem;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.12;
+  margin: 0 0 0.6rem;
+}
+h1 { font-size: clamp(1.9rem, 3.2vw, 2.6rem); }
+h2 { font-size: 1.35rem; }
+p { margin: 0 0 1rem; max-width: 62ch; }
+a, .link { color: var(--link); text-underline-offset: 3px; cursor: pointer; }
+.muted { color: var(--muted); }
+
+:focus-visible { outline: 2px solid var(--turquoise); outline-offset: 2px; }
+
+.sr-only {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+
+/* Champs de formulaire */
+.field { margin-bottom: 1.1rem; }
+.field label { display: block; font-weight: 500; margin-bottom: 0.35rem; font-size: 0.95rem; }
+.field input, .field textarea {
+  width: 100%;
+  padding: 0.7rem 0.85rem;
+  font: inherit;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-m);
+  transition: border-color 0.15s var(--ease), box-shadow 0.15s var(--ease);
+}
+.field input:hover, .field textarea:hover { border-color: var(--muted); }
+.field input:focus, .field textarea:focus {
+  outline: none;
+  border-color: var(--violet);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--violet) 28%, transparent);
+}
+.field input[aria-invalid='true'] { border-color: var(--danger); }
+.field-error { color: var(--danger); font-size: 0.875rem; margin: 0.35rem 0 0; }
+
+/* Boutons */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.72rem 1.2rem;
+  font: inherit; font-weight: 600;
+  border-radius: var(--radius-m);
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background-color 0.15s var(--ease), transform 0.1s var(--ease);
+}
+.btn:active:not(:disabled) { transform: translateY(1px); }
+.btn:disabled { opacity: 0.6; cursor: progress; }
+.btn-primary { background: var(--violet); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: #5b4bd6; }
+.btn-block { width: 100%; }
+.btn-quiet { background: transparent; color: inherit; border-color: var(--border); }
+.btn-quiet:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+
+/* Messages */
+.notice { padding: 0.8rem 1rem; border-radius: var(--radius-m); border: 1px solid var(--border); background: var(--surface); margin-bottom: 1.1rem; font-size: 0.95rem; }
+.notice-error { border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
+.notice-ok { border-color: color-mix(in srgb, var(--signal) 55%, transparent); }
+.notice p { margin: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
