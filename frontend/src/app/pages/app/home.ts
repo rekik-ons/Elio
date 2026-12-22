@@ -124,7 +124,7 @@ export class Home {
 
   constructor() {
     void this.assistants.load();
-    this.chat.list(5).then((c) => this.recent.set(c)).catch(() => this.recent.set([]));
+    this.chat.list({ limit: 5 }).then((c) => this.recent.set(c)).catch(() => this.recent.set([]));
   }
 
   protected copyFor(slug: string) {

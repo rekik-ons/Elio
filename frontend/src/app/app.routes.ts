@@ -10,8 +10,10 @@ import { VerifyEmail } from './pages/auth/verify-email';
 import { AssistantDetail } from './pages/app/assistant-detail';
 import { Assistants } from './pages/app/assistants';
 import { Chat } from './pages/app/chat';
+import { History } from './pages/app/history';
 import { Home } from './pages/app/home';
 import { NotFound } from './pages/app/not-found';
+import { Settings } from './pages/app/settings';
 import { Soon } from './pages/app/soon';
 
 export const routes: Routes = [
@@ -26,8 +28,8 @@ export const routes: Routes = [
       { path: 'chat/:id', component: Chat },
       { path: 'library', component: Soon, data: { titleKey: 'nav.library' } },
       { path: 'memory', component: Soon, data: { titleKey: 'nav.memory' } },
-      { path: 'history', component: Soon, data: { titleKey: 'nav.history' } },
-      { path: 'settings', component: Soon, data: { titleKey: 'nav.settings' } },
+      { path: 'history', component: History },
+      { path: 'settings', component: Settings },
     ],
   },
   { path: 'login', component: Login, canActivate: [guestGuard] },

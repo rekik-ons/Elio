@@ -31,6 +31,7 @@ class ChatMessage:
 
 class ModelProvider(Protocol):
     name: str
+    usage: tuple[int, int] | None  # (tokens entrée, tokens sortie) si le fournisseur les communique
 
     def stream(self, system: str, messages: list[ChatMessage]) -> AsyncIterator[str]: ...
 
@@ -42,6 +43,7 @@ class MockProvider:
 
     def __init__(self, delay: float = 0.03):
         self.delay = delay
+        self.usage = None
 
     async def stream(self, system: str, messages: list[ChatMessage]) -> AsyncIterator[str]:
         last = next((m.content for m in reversed(messages) if m.role == "user"), "")
@@ -70,17 +72,21 @@ class OpenAICompatProvider:
         model: str,
         timeout: float = 60.0,
         transport: httpx.AsyncBaseTransport | None = None,
+        include_usage: bool = True,
     ):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
         self.model = model
         self.timeout = timeout
         self.transport = transport
+        self.include_usage = include_usage
+        self.usage = None
 
     async def stream(self, system: str, messages: list[ChatMessage]) -> AsyncIterator[str]:
         payload = {
             "model": self.model,
             "stream": True,
+            **({"stream_options": {"include_usage": True}} if self.include_usage else {}),
             "messages": [{"role": "system", "content": system}]
             + [{"role": m.role, "content": m.content} for m in messages],
         }
@@ -103,9 +109,16 @@ class OpenAICompatProvider:
                         if data == "[DONE]":
                             return
                         try:
-                            choices = json.loads(data).get("choices") or []
+                            obj = json.loads(data)
+                            usage = obj.get("usage")
+                            if usage:
+                                self.usage = (
+                                    int(usage.get("prompt_tokens") or 0),
+                                    int(usage.get("completion_tokens") or 0),
+                                )
+                            choices = obj.get("choices") or []
                             text = (choices[0].get("delta") or {}).get("content") if choices else None
-                        except (ValueError, AttributeError, IndexError):
+                        except (ValueError, AttributeError, IndexError, TypeError):
                             continue
                         if text:
                             yield text
@@ -123,6 +136,7 @@ def get_provider() -> ModelProvider:
         if not settings.ai_model:
             raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "AI provider not configured")
         return OpenAICompatProvider(
-            settings.ai_base_url, settings.ai_api_key, settings.ai_model, settings.ai_timeout_seconds
+            settings.ai_base_url, settings.ai_api_key, settings.ai_model, settings.ai_timeout_seconds,
+            include_usage=settings.ai_include_usage,
         )
     raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "AI provider not configured")

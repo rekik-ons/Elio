@@ -16,7 +16,7 @@ from app.ai.gateway import (
 from app.chat import build_history, stream_reply
 from app.config import settings
 from app.main import app
-from app.models import Conversation, Message
+from app.models import Conversation, Message, User
 from app.seed import seed_assistants
 
 from .test_auth import BASE, CREDS, auth_header, register_and_verify
@@ -157,7 +157,7 @@ def test_cancelled_stream_keeps_partial_text(client, h, db):
     db.commit()
 
     async def run():
-        gen = stream_reply(db, conv, user_msg, MockProvider(delay=0))
+        gen = stream_reply(db, conv, user_msg, MockProvider(delay=0), db.scalar(select(User)))
         await gen.__anext__()                       # start
         await gen.__anext__()                       # 1er morceau
         await gen.__anext__()                       # 2e morceau

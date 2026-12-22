@@ -18,7 +18,7 @@ docker compose up --build
 # API : http://localhost:8000/api/v1/health
 ```
 
-Frontend (Angular 22, Node 22+) :
+Frontend (Angular 22 ; **Node.js 22.22.3+ ou 24.15.0+ requis**, vérifiez avec `node -v`) :
 ```bash
 cd frontend && npm install
 npm start          # http://localhost:4200 (les appels /api sont redirigés vers le backend :8000)
@@ -79,3 +79,31 @@ Important : définir un `SECRET_KEY` long et aléatoire en production.
 - Prompts versionnés dans `backend/app/ai/prompts.py`.
 - Limites connues : pas encore de quotas, de routage d'intention, de rendu Markdown ni de bouton « régénérer » (étape 7).
 - **Après mise à jour : `alembic upgrade head`**, puis redémarrer l'API (l'assistant général passe en « disponible » au démarrage).
+
+## Démarrage local sous Windows (PowerShell)
+```powershell
+# Terminal 1 : backend
+cd backend
+python -m venv .venv
+.venv\Scripts\activate
+pip install -r requirements.txt
+copy .env.example .env        # SQLite par défaut, aucune base à installer
+alembic upgrade head
+uvicorn app.main:app --reload
+
+# Terminal 2 : frontend
+cd frontend
+npm install
+npm start                      # http://localhost:4200
+```
+Le fichier `backend/.env` est lu automatiquement (il est ignoré par git). Les variables d'environnement du terminal restent prioritaires.
+Les emails (confirmation, mot de passe oublié) s'affichent dans le terminal du backend : cherchez `EMAIL to=`.
+
+## Quotas, intentions, historique (étape 7)
+- **Quotas** : limites journalières (UTC) par plan, appliquées côté serveur avant tout appel à l'IA (HTTP 429 + `Retry-After`). Configurables dans `.env` (`QUOTA_*`). Un message refusé n'est pas enregistré ; un appel qui échoue sans produire de texte n'est pas comptabilisé. Une régénération compte comme un message.
+- **Consommation** : table `usage_records` ; tokens réels si le fournisseur les donne, sinon estimés (≈ 4 caractères par token, signalé). Coût renseigné seulement si `AI_PRICE_*` est configuré. API : `GET /api/v1/usage/summary` et `/usage/records`.
+- **Routeur d'intention** (`backend/app/ai/intent.py`) : heuristique par mots-clés FR/EN. Sur le premier message d'une conversation générale, l'API envoie un évènement `suggestion` si un autre assistant convient mieux ; rien n'est jamais imposé. `POST /api/v1/assistants/route` expose la même logique. À remplacer par un classifieur plus fin quand l'évaluation IA (étape 12) en montrera le besoin.
+- **Historique** : recherche (titres et contenus), épingler, renommer, archiver, supprimer avec confirmation, export Markdown. Le PDF viendra avec le module d'export.
+- **Régénérer / réessayer** : `POST /api/v1/conversations/{id}/regenerate`.
+- **Paramètres** : profil, langue, thème, consommation du jour.
+- Après mise à jour : `pip install -r requirements.txt` puis `alembic upgrade head`.

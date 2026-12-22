@@ -6,7 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from .config import settings
 from .db import SessionLocal
-from .routers import assistants, auth, conversations, users
+from .routers import assistants, auth, conversations, usage, users
 from .seed import seed_assistants
 
 logger = logging.getLogger("elio")
@@ -41,4 +41,5 @@ api.include_router(auth.router)
 api.include_router(users.router)
 api.include_router(assistants.router)
 api.include_router(conversations.router)
+api.include_router(usage.router)
 app.include_router(api)

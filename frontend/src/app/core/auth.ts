@@ -74,6 +74,12 @@ export class AuthService {
     }
   }
 
+  async updateProfile(patch: Partial<Pick<User, 'display_name' | 'locale'>>): Promise<User> {
+    const user = await firstValueFrom(this.http.patch<User>(`${API}/users/me`, patch));
+    this.user.set(user);
+    return user;
+  }
+
   verifyEmail(token: string): Promise<unknown> {
     return firstValueFrom(this.http.post(`${API}/auth/verify-email`, { token }));
   }

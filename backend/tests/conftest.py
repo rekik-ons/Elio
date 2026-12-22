@@ -1,3 +1,15 @@
+import os
+
+# Posé avant tout import de l'application : les variables d'environnement priment sur un éventuel backend/.env
+os.environ["AI_PROVIDER"] = "mock"
+os.environ["AI_API_KEY"] = ""
+os.environ["AI_MODEL"] = ""
+os.environ["SECRET_KEY"] = "test-secret-key-test-secret-key-0123456789"
+os.environ["QUOTA_FREE_DAILY_MESSAGES"] = "50"
+os.environ["QUOTA_FREE_DAILY_TOKENS"] = "100000"
+os.environ["AI_PRICE_IN_PER_MTOK"] = ""
+os.environ["AI_PRICE_OUT_PER_MTOK"] = ""
+
 import pytest
 from sqlalchemy import create_engine, event
 from sqlalchemy.orm import sessionmaker

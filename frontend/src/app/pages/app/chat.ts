@@ -1,12 +1,12 @@
-import { Component, DestroyRef, ElementRef, inject, signal, viewChild } from '@angular/core';
+import { Component, DestroyRef, ElementRef, computed, inject, signal, viewChild } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 
 import { copyFor } from '../../core/assistant-copy';
 import { AssistantsService } from '../../core/assistants';
-import { ChatError, ChatMessage, ChatService } from '../../core/chat';
+import { AuthService } from '../../core/auth';
+import { ChatError, ChatMessage, ChatService, StreamHandlers, Suggestion, Usage, usageRatio } from '../../core/chat';
 import { errorKey } from '../../core/errors';
 import { I18n } from '../../core/i18n';
-import { AuthService } from '../../core/auth';
 import { AssistantIcon } from '../../ui/assistant-icon';
 
 @Component({
@@ -26,7 +26,7 @@ import { AssistantIcon } from '../../ui/assistant-icon';
         <div class="notice notice-error" role="alert"><p>{{ i18n.t(loadError()!) }}</p></div>
       } @else {
         <ol class="messages" [attr.aria-label]="i18n.t('chat.messages')" [attr.aria-busy]="streaming()">
-          @for (m of messages(); track $index) {
+          @for (m of messages(); track $index; let last = $last) {
             <li class="msg" [class.user]="m.role === 'user'">
               @if (m.role === 'user') {
                 <div class="bubble">{{ m.content }}</div>
@@ -36,9 +36,14 @@ import { AssistantIcon } from '../../ui/assistant-icon';
                   @if (m.status === 'cancelled') { <p class="flag">{{ i18n.t('chat.cancelled') }}</p> }
                   @if (m.status === 'error') { <p class="flag">{{ i18n.t('chat.failed') }}</p> }
                   @if (m.status !== 'streaming' && m.content) {
-                    <button type="button" class="copy" (click)="copy(m, $index)">
-                      {{ copiedIndex() === $index ? i18n.t('chat.copied') : i18n.t('chat.copy') }}
-                    </button>
+                    <div class="row-actions">
+                      <button type="button" class="link-btn" (click)="copy(m, $index)">
+                        {{ copiedIndex() === $index ? i18n.t('chat.copied') : i18n.t('chat.copy') }}
+                      </button>
+                      @if (last && !streaming()) {
+                        <button type="button" class="link-btn" (click)="regenerate()">{{ i18n.t('chat.regenerate') }}</button>
+                      }
+                    </div>
                   }
                 </div>
               }
@@ -48,8 +53,27 @@ import { AssistantIcon } from '../../ui/assistant-icon';
           }
         </ol>
 
+        @if (suggestion(); as s) {
+          <aside class="notice suggest">
+            <p>
+              {{ i18n.t('chat.suggest', { name: suggestionName(s) }) }}
+              @if (!s.available) { {{ i18n.t('chat.suggestSoon') }} }
+              <a [routerLink]="['/assistants', s.assistant_slug]">{{ i18n.t('chat.suggestOpen') }}</a>
+            </p>
+          </aside>
+        }
         @if (error()) {
-          <div class="notice notice-error" role="alert"><p>{{ i18n.t(error()!) }}</p></div>
+          <div class="notice notice-error" role="alert">
+            <p>{{ i18n.t(error()!) }}</p>
+            @if (canRetry()) {
+              <button type="button" class="btn btn-quiet small" (click)="regenerate()">{{ i18n.t('chat.retry') }}</button>
+            }
+          </div>
+        }
+        @if (warning(); as pct) {
+          <div class="notice" role="status">
+            <p>{{ i18n.t('usage.warning', { pct: '' + pct }) }} <a routerLink="/settings">{{ i18n.t('usage.seeMore') }}</a></p>
+          </div>
         }
         <p class="sr-only" role="status">{{ streaming() ? i18n.t('chat.thinking') : '' }}</p>
 
@@ -81,13 +105,15 @@ import { AssistantIcon } from '../../ui/assistant-icon';
       background: color-mix(in srgb, var(--violet) 14%, var(--surface)); border: 1px solid var(--border);
       border-radius: 16px 16px 4px 16px;
     }
-    .reply { max-width: 100%; }
     .text { white-space: pre-wrap; overflow-wrap: anywhere; }
     .caret { display: inline-block; width: 0.55em; height: 1em; margin-left: 2px; vertical-align: text-bottom; background: var(--turquoise); animation: blink 1s steps(2) infinite; }
     @keyframes blink { 50% { opacity: 0; } }
     .flag { color: var(--muted); font-size: 0.875rem; margin: 0.4rem 0 0; }
-    .copy { background: none; border: 0; padding: 0.2rem 0; margin-top: 0.3rem; font: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
-    .copy:hover { color: var(--text); text-decoration: underline; }
+    .row-actions { display: flex; gap: 1rem; margin-top: 0.3rem; }
+    .link-btn { background: none; border: 0; padding: 0.2rem 0; font: inherit; font-size: 0.85rem; color: var(--muted); cursor: pointer; }
+    .link-btn:hover { color: var(--text); text-decoration: underline; }
+    .small { padding: 0.35rem 0.8rem; font-size: 0.9rem; margin-top: 0.6rem; }
+    .suggest { border-style: dashed; }
     .composer {
       position: sticky; bottom: 0; display: flex; gap: 0.6rem; align-items: flex-end;
       padding: 0.9rem 0 0.4rem; background: linear-gradient(to top, var(--bg) 82%, transparent);
@@ -115,11 +141,19 @@ export class Chat {
   protected readonly loading = signal(true);
   protected readonly streaming = signal(false);
   protected readonly error = signal<string | null>(null);
+  protected readonly canRetry = signal(false);
   protected readonly loadError = signal<string | null>(null);
   protected readonly copiedIndex = signal<number | null>(null);
+  protected readonly suggestion = signal<Suggestion | null>(null);
+  private readonly usage = signal<Usage | null>(null);
 
   protected readonly assistant = () => this.assistants.bySlug(this.slug());
   protected readonly assistantName = () => copyFor(this.i18n.locale(), this.slug())?.name ?? this.assistant()?.name ?? '';
+  /** Pourcentage affiché quand on approche de la limite quotidienne. */
+  protected readonly warning = computed(() => {
+    const u = this.usage();
+    return u && u.warning && !u.exceeded ? Math.min(99, Math.round(usageRatio(u) * 100)) : null;
+  });
 
   private readonly box = viewChild<ElementRef<HTMLTextAreaElement>>('box');
   private abort: AbortController | null = null;
@@ -134,10 +168,7 @@ export class Chat {
 
   private async init(first: string): Promise<void> {
     try {
-      const conv = await this.chat.get(this.id);
-      this.title.set(conv.title);
-      this.slug.set(conv.assistant_slug);
-      this.messages.set(conv.messages);
+      await this.reload();
     } catch (e) {
       this.loadError.set(errorKey(e) === 'err.generic' ? 'chat.loadError' : errorKey(e));
       return;
@@ -146,6 +177,17 @@ export class Chat {
     }
     if (first && !this.messages().length) await this.send(first);
     else this.box()?.nativeElement.focus();
+  }
+
+  private async reload(): Promise<void> {
+    const conv = await this.chat.get(this.id);
+    this.title.set(conv.title);
+    this.slug.set(conv.assistant_slug);
+    this.messages.set(conv.messages);
+  }
+
+  protected suggestionName(s: Suggestion): string {
+    return copyFor(this.i18n.locale(), s.assistant_slug)?.name ?? this.assistants.bySlug(s.assistant_slug)?.name ?? s.assistant_slug;
   }
 
   protected onKey(e: KeyboardEvent): void {
@@ -158,31 +200,65 @@ export class Chat {
   protected async send(text = this.draft()): Promise<void> {
     const content = text.trim();
     if (!content || this.streaming()) return;
-    this.error.set(null);
     this.draft.set('');
-    this.messages.update((l) => [...l, { role: 'user', content, status: 'complete' }, { role: 'assistant', content: '', status: 'streaming' }]);
+    this.messages.update((l) => [...l, { role: 'user', content, status: 'complete' }]);
+    await this.run(
+      (signal, h) => this.chat.send(this.id, content, signal, h),
+      () => {
+        // Refusé avant d'être enregistré (quota, réseau…) : on rend le message à l'utilisateur
+        this.messages.update((l) => l.slice(0, -1));
+        this.draft.set(content);
+      },
+    );
+  }
+
+  /** Nouvelle réponse à la dernière question ; sert aussi de « réessayer ». */
+  protected async regenerate(): Promise<void> {
+    if (this.streaming()) return;
+    this.messages.update((l) => (l.at(-1)?.role === 'assistant' ? l.slice(0, -1) : l));
+    await this.run(
+      (signal, h) => this.chat.regenerate(this.id, signal, h),
+      () => void this.reload().catch(() => undefined), // la réponse précédente est conservée côté serveur
+    );
+  }
+
+  private async run(call: (signal: AbortSignal, h: StreamHandlers) => Promise<void>, onRefused: () => void): Promise<void> {
+    this.error.set(null);
+    this.canRetry.set(false);
+    this.suggestion.set(null);
+    this.messages.update((l) => [...l, { role: 'assistant', content: '', status: 'streaming' }]);
     this.streaming.set(true);
     this.scrollDown(true);
-    this.abort = new AbortController();
+    const abort = (this.abort = new AbortController());
+    let saved = false;
 
     try {
-      await this.chat.send(this.id, content, this.abort.signal, (delta) => {
-        const stick = this.nearBottom();
-        this.patchLast((m) => ({ ...m, content: m.content + delta }));
-        this.scrollDown(stick);
+      await call(abort.signal, {
+        start: () => (saved = true),
+        delta: (delta) => {
+          const stick = this.nearBottom();
+          this.patchLast((m) => ({ ...m, content: m.content + delta }));
+          this.scrollDown(stick);
+        },
+        suggestion: (s) => this.suggestion.set(s),
+        done: (usage) => usage && this.usage.set(usage),
       });
       this.patchLast((m) => ({ ...m, status: 'complete' }));
     } catch (e) {
-      if (this.abort.signal.aborted) {
+      if (abort.signal.aborted) {
         this.finishLast('cancelled'); // le serveur garde le texte déjà reçu
       } else {
         this.finishLast('error');
-        this.error.set(e instanceof ChatError ? e.key : 'err.generic');
-        if (e instanceof ChatError && e.key === 'err.session') {
+        const key = e instanceof ChatError ? e.key : 'err.generic';
+        this.error.set(key);
+        if (key === 'err.session') {
           this.auth.clear();
           await this.router.navigateByUrl('/login');
+        } else if (saved) {
+          this.canRetry.set(true); // le message est enregistré : on peut relancer la réponse
+        } else {
+          onRefused();
         }
-        this.draft.set(content); // le message n'est pas perdu : on le remet dans la zone de saisie
       }
     } finally {
       this.streaming.set(false);

@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 from ..db import get_db
 from ..deps import get_current_user
 from ..models import Assistant, User
-from ..schemas import AssistantOut
+from ..ai.intent import SUGGESTION_THRESHOLD, classify
+from ..schemas import AssistantOut, RouteIn, RouteOut
 
 router = APIRouter(prefix="/assistants", tags=["assistants"])
 
@@ -26,6 +27,19 @@ def list_assistants(
         term = f"%{q.strip()}%"
         stmt = stmt.where(or_(Assistant.name.ilike(term), Assistant.description.ilike(term), Assistant.slug.ilike(term)))
     return db.scalars(stmt).all()
+
+
+@router.post("/route", response_model=RouteOut)
+def route_request(data: RouteIn, _user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    """Propose l'assistant le plus adapté à une demande. Ne déclenche aucun transfert."""
+    intent = classify(data.text)
+    target = db.scalar(select(Assistant).where(Assistant.slug == intent.slug, Assistant.enabled.is_(True)))
+    return {
+        "assistant_slug": intent.slug,
+        "confidence": round(intent.confidence, 2),
+        "suggested": intent.slug != "general" and intent.confidence >= SUGGESTION_THRESHOLD,
+        "available": bool(target and target.status == "available"),
+    }
 
 
 @router.get("/{slug}", response_model=AssistantOut)

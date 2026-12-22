@@ -97,6 +97,7 @@ class ConversationCreate(BaseModel):
 
 
 class ConversationUpdate(BaseModel):
+    pinned: bool | None = None
     title: str | None = Field(default=None, min_length=1, max_length=200)
     status: str | None = Field(default=None, pattern="^(active|archived)$")
 
@@ -115,6 +116,8 @@ class ConversationOut(BaseModel):
     assistant_slug: str
     title: str
     status: str
+    pinned: bool = False
+    preview: str = ""
     created_at: datetime
     updated_at: datetime
 
@@ -132,3 +135,38 @@ class MessageCreate(BaseModel):
         if not v.strip():
             raise ValueError("content must not be blank")
         return v
+
+
+class UsageSummaryOut(BaseModel):
+    plan: str
+    messages_today: int
+    messages_limit: int
+    tokens_today: int
+    tokens_limit: int
+    warning: bool
+    exceeded: bool
+    resets_at: datetime
+
+
+class UsageRecordOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    id: uuid.UUID
+    kind: str
+    assistant_slug: str
+    provider: str
+    tokens_in: int
+    tokens_out: int
+    estimated: bool
+    cost_estimate: float | None
+    created_at: datetime
+
+
+class RouteIn(BaseModel):
+    text: str = Field(min_length=1, max_length=8000)
+
+
+class RouteOut(BaseModel):
+    assistant_slug: str
+    confidence: float
+    suggested: bool
+    available: bool
