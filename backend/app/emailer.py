@@ -5,6 +5,13 @@ import logging
 from dataclasses import dataclass
 
 logger = logging.getLogger("elio.email")
+# Uvicorn n'affiche pas les logs INFO des loggers applicatifs par défaut :
+# on branche un handler dédié pour que les liens soient visibles en développement.
+if not logger.handlers:
+    _handler = logging.StreamHandler()
+    _handler.setFormatter(logging.Formatter("%(levelname)s:     %(message)s"))
+    logger.addHandler(_handler)
+    logger.setLevel(logging.INFO)
 
 
 @dataclass
